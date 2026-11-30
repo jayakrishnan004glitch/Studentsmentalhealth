@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api/journal_api.dart';
 import '../api/me_api.dart';
 import '../api/questionnaire_api.dart';
+import '../api/sos_api.dart';
 import '../api/study_api.dart';
 import 'config.dart';
 
@@ -29,6 +30,10 @@ final meApiProvider = Provider<MeApi>(
 /// The signed-in student's profile and consent state from the API.
 final meProvider = FutureProvider<Me>(
   (ref) => ref.watch(meApiProvider).getMe(),
+);
+
+final sosApiProvider = Provider<SosApi>(
+  (ref) => DioSosApi(ref.watch(apiDioProvider)),
 );
 
 final journalApiProvider = Provider<JournalApi>(

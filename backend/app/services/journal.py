@@ -117,7 +117,9 @@ async def create_log(
     db.add(log)
     if safety.flagged:
         await db.flush()  # assigns log.id
-        safety_service.record_event(db, user_id, SafetySource.journal, log.id, safety.categories)
+        await safety_service.record_event(
+            db, user_id, SafetySource.journal, log.id, safety.categories
+        )
     await db.commit()
     await db.refresh(log)
     return log, safety

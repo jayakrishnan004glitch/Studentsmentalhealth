@@ -8,7 +8,17 @@ from jwt import PyJWKClient
 from app.core.config import Settings, get_settings
 from app.core.security import TokenVerifier
 from app.db.session import make_engine, make_sessionmaker
-from app.routers import health, journal, me, questionnaires, study
+from app.routers import (
+    admin,
+    alerts,
+    health,
+    journal,
+    me,
+    questionnaires,
+    sos,
+    staff_requests,
+    study,
+)
 
 API_PREFIX = "/api/v1"
 
@@ -49,6 +59,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(journal.router, prefix=API_PREFIX)
     app.include_router(study.router, prefix=API_PREFIX)
     app.include_router(questionnaires.router, prefix=API_PREFIX)
+    app.include_router(sos.router, prefix=API_PREFIX)
+    app.include_router(alerts.router, prefix=API_PREFIX)
+    app.include_router(admin.router, prefix=API_PREFIX)
+    app.include_router(staff_requests.router, prefix=API_PREFIX)
     return app
 
 

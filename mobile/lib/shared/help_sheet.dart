@@ -5,6 +5,7 @@ import '../api/support.dart';
 import '../core/helplines.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
+import 'glass.dart';
 
 /// "Get help now" button shown on every student screen.
 class HelpButton extends StatelessWidget {
@@ -26,21 +27,100 @@ class HelpButton extends StatelessWidget {
 Future<void> showHelpSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
+    isScrollControlled: true,
     builder: (context) => SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
-          Text(
-            "You're not alone. Talk to someone now:",
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          const HelplineTiles(),
-        ],
+      child: GlassSheet(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          children: [
+            Text(
+              "You're not alone. Talk to someone now:",
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            const ContactCounsellorButton(),
+            const SizedBox(height: 8),
+            const HelplineTiles(),
+          ],
+        ),
       ),
     ),
+  );
+}
+
+/// SOS: asks for confirmation, then alerts the college counsellor team.
+class ContactCounsellorButton extends ConsumerStatefulWidget {
+  const ContactCounsellorButton({super.key});
+
+  @override
+  ConsumerState<ContactCounsellorButton> createState() => _ContactState();
+}
+
+class _ContactState extends ConsumerState<ContactCounsellorButton> {
+  bool _busy = false;
+
+  Future<void> _send() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Contact your counsellor?'),
+        content: const Text(
+          'Your college counsellor team will be alerted that you asked for '
+          'help, and will reach out to you. Nothing you wrote is shared.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('sos-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Yes, alert them'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      final support = await ref.read(sosApiProvider).send();
+      if (!mounted) return;
+      final parent = navigator.context;
+      navigator.pop(); // close the help sheet, then confirm
+      if (parent.mounted) await showSupportSheet(parent, support);
+    } on Exception catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not reach your counsellor. Please call a helpline below.',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    key: const ValueKey('sos-contact'),
+    style: FilledButton.styleFrom(
+      backgroundColor: AppTheme.sos,
+      foregroundColor: Colors.white,
+      minimumSize: const Size.fromHeight(48),
+    ),
+    onPressed: _busy ? null : _send,
+    icon: _busy
+        ? const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.campaign),
+    label: const Text('Contact my college counsellor'),
   );
 }
 
@@ -78,29 +158,30 @@ class HelplineTiles extends ConsumerWidget {
 Future<void> showSupportSheet(BuildContext context, Support support) {
   return showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
     isScrollControlled: true,
     isDismissible: !support.isUrgent,
     builder: (context) {
       final text = Theme.of(context).textTheme;
       return SafeArea(
-        child: ListView(
-          key: const ValueKey('support-sheet'),
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          children: [
-            Text(support.title, style: text.headlineSmall),
-            const SizedBox(height: 8),
-            Text(support.message, style: text.bodyLarge),
-            const SizedBox(height: 16),
-            const HelplineTiles(),
-            const SizedBox(height: 8),
-            FilledButton.tonal(
-              key: const ValueKey('support-close'),
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(support.isUrgent ? 'I have seen this' : 'Close'),
-            ),
-          ],
+        child: GlassSheet(
+          child: ListView(
+            key: const ValueKey('support-sheet'),
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            children: [
+              Text(support.title, style: text.headlineSmall),
+              const SizedBox(height: 8),
+              Text(support.message, style: text.bodyLarge),
+              const SizedBox(height: 16),
+              const HelplineTiles(),
+              const SizedBox(height: 8),
+              FilledButton.tonal(
+                key: const ValueKey('support-close'),
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(support.isUrgent ? 'I have seen this' : 'Close'),
+              ),
+            ],
+          ),
         ),
       );
     },
@@ -116,11 +197,16 @@ class DisclaimerBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      color: scheme.secondaryContainer,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: Glass.fill(context, strength: 0.8),
+        border: Border.all(color: Glass.rim(context)),
+      ),
       child: Text(
         'This app supports your wellbeing. It does not replace professional help.',
-        style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 13),
+        style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
       ),
     );
   }

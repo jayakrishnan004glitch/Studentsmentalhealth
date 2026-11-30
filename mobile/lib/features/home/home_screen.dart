@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/me_api.dart';
 import '../../core/providers.dart';
+import '../../shared/glass.dart';
 import '../../shared/help_sheet.dart';
 import '../../shared/mood.dart';
 import '../journal/trend_bars.dart';
@@ -37,15 +38,35 @@ class HomeScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               children: [
-                Text('Hi $name', style: text.headlineSmall),
-                const SizedBox(height: 4),
-                Text('How are you feeling today?', style: text.titleMedium),
-                const SizedBox(height: 12),
-                MoodPicker(
-                  onSelected: (score) =>
-                      context.push('/journal/new?mood=$score'),
+                // Front-most layer: the check-in floats closest to you.
+                GlassPanel(
+                  lift: 1.4,
+                  strength: 1.1,
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hi $name',
+                        style: text.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'How are you feeling today?',
+                        style: text.titleMedium,
+                      ),
+                      const SizedBox(height: 14),
+                      MoodPicker(
+                        onSelected: (score) =>
+                            context.push('/journal/new?mood=$score'),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 const _WeekCard(),
                 Card(
                   child: ListTile(

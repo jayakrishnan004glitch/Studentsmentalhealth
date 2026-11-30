@@ -56,16 +56,26 @@ async def test_item9_forces_urgent_support_and_safety_event(
     assert body["severity"] == "minimal"
     assert body["item9_flag"] is True
     assert body["support"]["level"] == "urgent"
-    # Must not promise a counsellor alert before the alert service exists.
-    assert "notified" not in body["support"]["message"].lower()
+    # The message says the counsellor knows, so an alert must really exist.
+    assert "counsellor know" in body["support"]["message"]
 
     event = await raw_db.fetchrow(
-        "select source, source_id, categories from public.safety_events where user_id = $1", uid
+        "select source, source_id, categories, alert_id from public.safety_events"
+        " where user_id = $1",
+        uid,
     )
     assert (event["source"], event["source_id"], list(event["categories"])) == (
         "questionnaire",
         body["id"],
         ["phq9_item9"],
+    )
+    alert = await raw_db.fetchrow(
+        "select student_id, status, sources from public.alerts where id = $1", event["alert_id"]
+    )
+    assert (alert["student_id"], alert["status"], list(alert["sources"])) == (
+        uid,
+        "open",
+        ["questionnaire"],
     )
 
 

@@ -98,7 +98,7 @@ async def submit(
     db.add(row)
     await db.flush()  # assigns row.id for the safety event
     if result.item9_flag:
-        safety_service.record_event(
+        await safety_service.record_event(
             db, user_id, SafetySource.questionnaire, row.id, [ITEM9_CATEGORY]
         )
     await db.commit()

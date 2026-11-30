@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
+import 'shared/glass.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,9 @@ class MhCompanionApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       routerConfig: ref.watch(routerProvider),
       debugShowCheckedModeBanner: false,
+      // One deep backdrop behind every route; scaffolds are transparent.
+      builder: (context, child) =>
+          SpatialBackground(child: child ?? const SizedBox.shrink()),
     );
   }
 }

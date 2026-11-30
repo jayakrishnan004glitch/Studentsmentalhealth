@@ -8,7 +8,7 @@ Final-year project (Mangalam College of Engineering, CSE). A **supportive screen
 | --- | --- |
 | `backend/` | FastAPI API (Python 3.11) |
 | `mobile/` | Flutter student app (Android + web) |
-| `portal/` | Next.js 16 landing page + counsellor/admin portal — Supabase connected, screens in Week 3 |
+| `web-app/` | Next.js 16 web app: landing page + counsellor/admin portal — Supabase connected, screens in Week 3 |
 | `supabase/` | Supabase config + SQL migrations (schema, RLS, triggers) |
 | `ml/`, `models/` | Training notebooks and exported weights (Week 2) |
 | `data/ktu/` | KTU subjects + study-link CSVs and import instructions |
@@ -39,7 +39,7 @@ npx supabase db push            # applies supabase/migrations
 
 **Option B — local:** `npx supabase start` (needs Docker, or Podman with `systemctl --user start podman.socket` and `DOCKER_HOST=unix:///run/user/$UID/podman/podman.sock`). It prints the local URL and keys.
 
-**Supabase Cloud project:** `nuokmxvsasechvwfchrj` (asymmetric ES256 signing keys, so the backend needs no JWT secret). Local env files are already created and git-ignored: `backend/.env`, `mobile/env/dev.json`, `portal/.env.local`.
+**Supabase Cloud project:** `nuokmxvsasechvwfchrj` (asymmetric ES256 signing keys, so the backend needs no JWT secret). Local env files are already created and git-ignored: `backend/.env`, `mobile/env/dev.json`, `web-app/.env.local`.
 
 ## 2. Backend
 
@@ -62,19 +62,30 @@ podman run -d --name mh-test-db -p 127.0.0.1:54339:5432 \
 # later sessions: podman start mh-test-db
 
 cd backend
-.venv/bin/pytest -q        # 137 tests
+.venv/bin/pytest -q        # 154 tests
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 ```
 
-## Portal (Next.js)
+## Web app (Next.js)
 
 ```bash
-cd portal
+cd web-app
 npm install
-npm run dev        # http://localhost:3000 — shows "Connected" when Supabase is reachable
+npm run dev        # http://localhost:3000 (needs the backend on :8000, see API_BASE_URL)
 ```
 
-Supabase helpers live in `portal/src/utils/supabase/` (`server.ts`, `client.ts`); `portal/src/proxy.ts` (Next.js 16's name for middleware) refreshes the session cookie on every request.
+- `/` public landing page · `/login` counsellor sign-in · `/dashboard` live alerts · `/dashboard/alerts/[id]` alert detail · `/dashboard/admin/users` roles · `/dashboard/admin/study` KTU links.
+- All student data comes from the FastAPI backend (role checks + audit log) via `src/lib/api.ts`; the browser only uses Supabase for sign-in and the Realtime "something changed" signal on `alerts`.
+- `web-app/src/proxy.ts` (Next.js 16's name for middleware) refreshes the session cookie on every request.
+
+**First admin (one-off).** Everyone signs up as a student. Sign up once (app or Supabase dashboard → Authentication → Add user), then in the Supabase SQL editor:
+
+```sql
+update public.profiles set role = 'admin'
+where id = (select id from auth.users where email = 'you@example.com');
+```
+
+After that, coordinators (counsellors) sign up themselves at `/signup`. Their account has no access to student data until an admin approves the request under **Users → Coordinator requests** (approval sets the role to `counsellor`; every decision is audited). Accounts made elsewhere can ask from the dashboard instead.
 
 ## 3. Flutter app
 
@@ -83,7 +94,7 @@ export PATH="$HOME/development/flutter/bin:$PATH"
 cd mobile
 cp env/dev.example.json env/dev.json     # fill in Supabase URL + publishable key
 flutter pub get
-flutter test                              # 21 tests
+flutter test                              # 23 tests
 flutter run -d chrome --dart-define-from-file=env/dev.json     # web
 flutter run --dart-define-from-file=env/dev.json               # Android (needs Android SDK)
 ```
@@ -127,11 +138,22 @@ Android emulators reach the backend on the host at `http://10.0.2.2:8000` (the d
 - Flutter: questionnaire list (S-09), one-question-per-step flow with back button (S-10), result framed as "screening, not a diagnosis" with previous results (S-11), crisis card with **tap-to-call helplines** (S-03) after a flagged note or PHQ-9 item 9
 - Tests: backend 137, Flutter 21
 
-**Next — Step 4: SOS + counsellor alerts:** `alerts` table built from `safety_events`, `POST /api/v1/sos` ("Contact counsellor" button), counsellor `GET/PATCH /api/v1/alerts`, audit log, and the portal alerts dashboard with Supabase Realtime. Then update the crisis text to say a counsellor has been notified.
+**Step 4 — done: SOS + counsellor alerts + web app**
+- Migration `20261130000100_alerts_audit.sql`: `alerts` (one unresolved alert per student; new events attach to it and re-open it), `safety_events.alert_id`, append-only `audit_log`, `is_staff()` helper. RLS: only counsellors/admins read `alerts` (that is what Realtime uses); nobody reads `audit_log` from a client. `alerts` is in the `supabase_realtime` publication.
+- Every safety event (journal crisis note, PHQ-9 item 9) and every SOS raises or bumps the alert in the same transaction, so the crisis text now truthfully says the counsellor has been told.
+- API: `POST /sos` (students; deliberately not consent-gated), `GET /alerts?view=active|resolved`, `GET /alerts/{id}` (pseudonym, 14-day mood/sleep averages, latest screenings, event timeline, contact only with the `counsellor_contact` consent; journal text never), `PATCH /alerts/{id}` (acknowledge / resolve with note). Admin: `GET/PATCH /admin/users`, `GET /admin/study/subjects`, `GET /admin/study/subjects/{id}/links`. Views, status and role changes are written to `audit_log`.
+- Flutter: "Contact my college counsellor" in the Get-help sheet (confirm dialog → alert → confirmation card).
+- Web app: landing page, sign-in, live alerts dashboard (Realtime), alert detail with mood chart and actions, admin users and study-link pages.
+- Tests: backend 149, Flutter 23
+
+**Coordinator sign-up — done:** migration `20261201000100_staff_requests.sql` (`staff_requests`, and the sign-up trigger turns `options.data.staff_request` into a *pending* request, so it works with email confirmation on). API: `GET /staff-requests/me`, `POST /staff-requests`, admin `GET/PATCH /admin/staff-requests`. Web: `/signup`, "waiting for approval" view, approve/reject on the Users page. Tests: backend 154.
+
+**Next — Step 5:** AI chat companion (RAG over a counsellor-verified knowledge base, safety rules on every message), then Resources and the bottom navigation bar.
 
 **Known gaps:**
 - Android SDK not installed yet (needed for APK builds).
 - Helpline numbers in `mobile/lib/core/helplines.dart` must be verified before the demo.
-- Safety events are recorded but no counsellor is alerted yet (Step 4). The Malayalam/Manglish safety phrases and the DASS-21 band tables need a review by the team before the demo.
+- The Malayalam/Manglish safety phrases and the DASS-21 band tables need a review by the team before the demo.
+- Alerts reach counsellors only while the dashboard is open (no push/email yet). Agree an out-of-hours procedure with the college before real use.
 - Charts are a small built-in bar widget; switch to `fl_chart` later if needed.
 - No bottom navigation bar yet (Home · Chat · Journal · Resources · Me); added once Chat and Resources exist.

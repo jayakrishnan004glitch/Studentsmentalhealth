@@ -207,6 +207,85 @@ class SafetyEvent(Base):
     source: Mapped[SafetySource] = mapped_column(_pg_enum(SafetySource, "safety_source"))
     source_id: Mapped[int | None] = mapped_column(BigInteger)
     categories: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    alert_id: Mapped[int | None] = mapped_column(ForeignKey("public.alerts.id"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+
+
+class AlertStatus(enum.StrEnum):
+    open = "open"
+    acknowledged = "acknowledged"
+    resolved = "resolved"
+
+
+class Alert(Base):
+    __tablename__ = "alerts"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    student_id: Mapped[UUID] = mapped_column(ForeignKey("public.profiles.id"))
+    status: Mapped[AlertStatus] = mapped_column(
+        _pg_enum(AlertStatus, "alert_status"), server_default=FetchedValue()
+    )
+    sources: Mapped[list[SafetySource]] = mapped_column(
+        ARRAY(_pg_enum(SafetySource, "safety_source"))
+    )
+    categories: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=FetchedValue())
+    event_count: Mapped[int] = mapped_column(server_default=FetchedValue())
+    last_event_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+    acknowledged_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolution_note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue(), server_onupdate=FetchedValue()
+    )
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    actor_id: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    action: Mapped[str] = mapped_column(Text)
+    target_type: Mapped[str] = mapped_column(Text)
+    target_id: Mapped[str] = mapped_column(Text)
+    detail: Mapped[dict] = mapped_column(JSONB, server_default=FetchedValue())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+
+
+class StaffRequestStatus(enum.StrEnum):
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"
+
+
+class StaffRequest(Base):
+    """A coordinator (counsellor) access request from the web portal sign-up."""
+
+    __tablename__ = "staff_requests"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("public.profiles.id"))
+    full_name: Mapped[str] = mapped_column(Text)
+    designation: Mapped[str] = mapped_column(Text)
+    department: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[StaffRequestStatus] = mapped_column(
+        _pg_enum(StaffRequestStatus, "staff_request_status"), server_default=FetchedValue()
+    )
+    decided_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=FetchedValue()
     )

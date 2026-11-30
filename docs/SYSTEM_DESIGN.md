@@ -269,7 +269,7 @@ mh-companion/
 │   │   │                       # resources, sos, settings — each: data/ state/ ui/
 │   │   └── shared/             # widgets, disclaimer bar, help button
 │   └── test/
-├── portal/                     # Next.js: (marketing) (counsellor) (admin) route groups
+├── web-app/                    # Next.js: (marketing) (counsellor) (admin) route groups
 ├── backend/                    # FastAPI
 │   ├── app/
 │   │   ├── main.py             # app factory, lifespan (load models), routers

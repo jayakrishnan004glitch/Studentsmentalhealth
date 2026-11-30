@@ -1,0 +1,43 @@
+import type { SafetySource } from "./types";
+
+const IST: Intl.DateTimeFormatOptions = { timeZone: "Asia/Kolkata" };
+
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("en-IN", {
+    ...IST,
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-IN", { ...IST, day: "numeric", month: "short" });
+}
+
+/** "5 min ago", "3 h ago", "2 d ago". */
+export function timeAgo(iso: string, now = Date.now()): string {
+  const mins = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} d ago`;
+}
+
+export const SOURCE_LABEL: Record<SafetySource, string> = {
+  sos: "Asked for help",
+  journal: "Journal note",
+  questionnaire: "Questionnaire",
+  chat: "Chat",
+};
+
+export const CATEGORY_LABEL: Record<string, string> = {
+  suicidal_ideation: "Suicidal thoughts",
+  self_harm: "Self-harm",
+  phq9_item9: "PHQ-9 item 9",
+  student_request: "Requested contact",
+};
+
+export const categoryLabel = (c: string) => CATEGORY_LABEL[c] ?? c.replaceAll("_", " ");
