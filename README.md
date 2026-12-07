@@ -47,7 +47,7 @@ npx supabase db push            # applies supabase/migrations
 cd backend
 cp .env.example .env                 # fill in DATABASE_URL and SUPABASE_URL
 ~/.local/bin/uv sync                 # creates .venv with Python 3.11 + dependencies
-.venv/bin/uvicorn app.main:app --reload --port 8000
+.venv/bin/python -m uvicorn app.main:app --reload --reload-dir app --reload-dir ai --port 8000
 ```
 
 API docs: http://localhost:8000/docs · Health: http://localhost:8000/health
@@ -62,7 +62,7 @@ podman run -d --name mh-test-db -p 127.0.0.1:54339:5432 \
 # later sessions: podman start mh-test-db
 
 cd backend
-.venv/bin/pytest -q        # 154 tests
+.venv/bin/pytest -q        # 175 tests
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 ```
 
@@ -94,7 +94,7 @@ export PATH="$HOME/development/flutter/bin:$PATH"
 cd mobile
 cp env/dev.example.json env/dev.json     # fill in Supabase URL + publishable key
 flutter pub get
-flutter test                              # 23 tests
+flutter test                              # 27 tests
 flutter run -d chrome --dart-define-from-file=env/dev.json     # web
 flutter run --dart-define-from-file=env/dev.json               # Android (needs Android SDK)
 ```
@@ -148,7 +148,15 @@ Android emulators reach the backend on the host at `http://10.0.2.2:8000` (the d
 
 **Coordinator sign-up — done:** migration `20261201000100_staff_requests.sql` (`staff_requests`, and the sign-up trigger turns `options.data.staff_request` into a *pending* request, so it works with email confirmation on). API: `GET /staff-requests/me`, `POST /staff-requests`, admin `GET/PATCH /admin/staff-requests`. Web: `/signup`, "waiting for approval" view, approve/reject on the Users page. Tests: backend 154.
 
-**Next — Step 5:** AI chat companion (RAG over a counsellor-verified knowledge base, safety rules on every message), then Resources and the bottom navigation bar.
+**Step 5 — done: chat companion + college knowledge base (RAG)**
+- Migration `20261201000200_knowledge_base_chat.sql`: pgvector, `kb_documents` / `kb_chunks` (384-dim `bge-small-en-v1.5` embeddings, HNSW + full-text index), `match_kb_chunks()` hybrid search (vector + keyword, reciprocal-rank fusion, **verified documents only**), `conversations` / `chat_messages` (students read only their own; the knowledge base is backend-only).
+- Knowledge base (web app → **Knowledge base**, counsellors/coordinators and admins): upload a text PDF, .txt/.md or pasted text with a category (rules, academics, exams, library, hostel, facilities, scholarships, wellbeing), check it, then **Verify**. "Try a question" shows what the bot would read. Uploads, verifications and deletions are audited.
+- Chat (student app → **Talk to your companion**): answers college questions only from verified documents with numbered sources, and gives brief wellbeing support. Replies stream (server-sent events). Requires the `ai_processing` consent (one tap in the chat). Every message goes through `ai/safety.py` first: a crisis message gets the fixed crisis card, raises a counsellor alert, and is never sent to the LLM. Emails, phone, register and Aadhaar numbers are scrubbed before anything leaves the server. 40 messages/hour per student.
+- LLM: Claude (`claude-opus-5-5`, low effort, cached system prompt, server-side refusal fallback) via the official `anthropic` SDK. **Without `ANTHROPIC_API_KEY` the chat still works** in extractive mode (it quotes the best matching verified passage).
+- Embeddings run locally with `fastembed` (no PyTorch); the model (~130 MB) downloads into `models/fastembed` on first use. Relevance cut-off 0.6, calibrated on this model.
+- Tests: backend 175, Flutter 27
+
+**Next — Step 6:** Resources section and the bottom navigation bar; email/push for alerts.
 
 **Known gaps:**
 - Android SDK not installed yet (needed for APK builds).

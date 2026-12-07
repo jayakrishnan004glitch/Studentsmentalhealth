@@ -1,4 +1,6 @@
 from functools import lru_cache
+from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,6 +27,22 @@ class Settings(BaseSettings):
 
     # Bumped whenever the terms / privacy text changes; students re-consent.
     current_policy_version: str = "2026-11-v1"
+
+    # Chat companion (Step 5).
+    # "claude": replies from the Claude API (needs ANTHROPIC_API_KEY).
+    # "extractive": no LLM; answers quote the best matching college document.
+    # "claude" without a key falls back to "extractive" at startup.
+    llm_provider: Literal["claude", "extractive"] = "claude"
+    anthropic_api_key: str = ""
+    llm_model: str = "claude-opus-5-5"
+    # Local embedding model files (downloaded on first use, ~130 MB).
+    embedding_cache_dir: Path = Path(__file__).resolve().parents[3] / "models" / "fastembed"
+    # "hash" is a deterministic stand-in used by the tests only.
+    embedder: Literal["fastembed", "hash"] = "fastembed"
+    # Extractive mode: minimum cosine similarity to quote a document.
+    kb_min_similarity: float = 0.6
+    # Chat abuse / cost guard: student messages per rolling hour.
+    chat_messages_per_hour: int = 40
 
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"]

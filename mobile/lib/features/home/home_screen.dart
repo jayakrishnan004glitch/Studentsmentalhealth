@@ -83,9 +83,17 @@ class HomeScreen extends ConsumerWidget {
                     onTap: () => context.push('/study'),
                   ),
                 ),
-                const _ComingSoon(
-                  Icons.chat_bubble_outline,
-                  'Talk to your companion',
+                Card(
+                  child: ListTile(
+                    key: const ValueKey('open-chat'),
+                    leading: const Icon(Icons.chat_bubble_outline),
+                    title: const Text('Talk to your companion'),
+                    subtitle: const Text(
+                      'College rules, library, exams, or how you feel',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/chat'),
+                  ),
                 ),
                 Card(
                   child: ListTile(

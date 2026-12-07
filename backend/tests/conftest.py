@@ -46,6 +46,9 @@ def settings() -> Settings:
         supabase_url=SUPABASE_URL,
         supabase_jwt_secret=JWT_SECRET,
         current_policy_version="test-v1",
+        llm_provider="extractive",
+        embedder="hash",
+        kb_min_similarity=0.1,  # the hash test embedder scores lower than bge-small
     )
 
 

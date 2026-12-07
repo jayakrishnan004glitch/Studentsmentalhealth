@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/auth/auth_screen.dart';
+import '../features/chat/chat_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/journal/journal_screen.dart';
@@ -53,6 +54,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/auth', builder: (_, _) => const AuthScreen()),
       GoRoute(path: '/', builder: (_, _) => const StartGate()),
       GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
+      GoRoute(path: '/chat', builder: (_, _) => const ChatScreen()),
       GoRoute(
         path: '/journal/new',
         builder: (_, state) => MoodLogScreen(

@@ -34,9 +34,14 @@ async function Nav() {
     <>
       <nav className="flex flex-1 gap-5">
         {staff && (
-          <Link href="/dashboard" className={link}>
-            Alerts
-          </Link>
+          <>
+            <Link href="/dashboard" className={link}>
+              Alerts
+            </Link>
+            <Link href="/dashboard/kb" className={link}>
+              Knowledge base
+            </Link>
+          </>
         )}
         {staff?.role === "admin" && (
           <>

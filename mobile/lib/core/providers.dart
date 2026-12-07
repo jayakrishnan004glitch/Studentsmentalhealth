@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/chat_api.dart';
 import '../api/journal_api.dart';
 import '../api/me_api.dart';
 import '../api/questionnaire_api.dart';
@@ -30,6 +31,19 @@ final meApiProvider = Provider<MeApi>(
 /// The signed-in student's profile and consent state from the API.
 final meProvider = FutureProvider<Me>(
   (ref) => ref.watch(meApiProvider).getMe(),
+);
+
+final chatApiProvider = Provider<ChatApi>(
+  (ref) => DioChatApi(ref.watch(apiDioProvider)),
+);
+
+/// Consent + provider status for the chat screen.
+final chatStatusProvider = FutureProvider.autoDispose<ChatStatus>(
+  (ref) => ref.watch(chatApiProvider).status(),
+);
+
+final conversationsProvider = FutureProvider.autoDispose<List<Conversation>>(
+  (ref) => ref.watch(chatApiProvider).conversations(),
 );
 
 final sosApiProvider = Provider<SosApi>(

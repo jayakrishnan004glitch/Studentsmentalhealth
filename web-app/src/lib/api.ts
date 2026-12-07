@@ -38,7 +38,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     cache: "no-store",
     headers: {
       Authorization: `Bearer ${session.access_token}`,
-      "Content-Type": "application/json",
+      // FormData sets its own multipart boundary header.
+      ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...init.headers,
     },
   });

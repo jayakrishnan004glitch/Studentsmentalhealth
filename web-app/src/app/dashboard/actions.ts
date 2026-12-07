@@ -95,3 +95,30 @@ export async function decideStaffRequest(_: ActionState, form: FormData): Promis
     api(`/admin/staff-requests/${id}`, { method: "PATCH", body: JSON.stringify({ decision }) }),
   );
 }
+
+/** Forwards the upload (pasted text or a file) to the backend as multipart. */
+export async function uploadKbDocument(_: ActionState, form: FormData): Promise<ActionState> {
+  const body = new FormData();
+  for (const key of ["title", "category", "source_url"]) {
+    const v = text(form, key);
+    if (v) body.set(key, v);
+  }
+  const file = form.get("file");
+  const pasted = text(form, "text");
+  if (file instanceof File && file.size > 0) body.set("file", file, file.name);
+  else if (pasted) body.set("text", pasted);
+  return run(() => api("/kb/documents", { method: "POST", body }));
+}
+
+export async function setKbVerified(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = Number(form.get("id"));
+  const verified = form.get("verified") === "true";
+  return run(() =>
+    api(`/kb/documents/${id}`, { method: "PATCH", body: JSON.stringify({ verified }) }),
+  );
+}
+
+export async function deleteKbDocument(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = Number(form.get("id"));
+  return run(() => api(`/kb/documents/${id}`, { method: "DELETE" }));
+}

@@ -96,3 +96,34 @@ export type StaffRequest = {
 };
 
 export type AdminStaffRequest = StaffRequest & { user_id: string; email: string | null };
+
+export type KbCategory =
+  | "rules"
+  | "academics"
+  | "exams"
+  | "library"
+  | "hostel"
+  | "facilities"
+  | "scholarships"
+  | "wellbeing"
+  | "other";
+
+export type KbDocument = {
+  id: number;
+  title: string;
+  category: KbCategory;
+  source_url: string | null;
+  char_count: number;
+  chunk_count: number;
+  verified: boolean;
+  verified_at: string | null;
+  created_at: string;
+};
+
+export type KbHit = {
+  document_id: number;
+  title: string;
+  category: KbCategory;
+  content: string;
+  similarity: number;
+};

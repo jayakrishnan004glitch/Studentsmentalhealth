@@ -289,3 +289,75 @@ class StaffRequest(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=FetchedValue()
     )
+
+
+class KbCategory(enum.StrEnum):
+    rules = "rules"
+    academics = "academics"
+    exams = "exams"
+    library = "library"
+    hostel = "hostel"
+    facilities = "facilities"
+    scholarships = "scholarships"
+    wellbeing = "wellbeing"
+    other = "other"
+
+
+class KbDocument(Base):
+    """A college document in the RAG knowledge base (chunks live in kb_chunks,
+    written with raw SQL because of the vector column)."""
+
+    __tablename__ = "kb_documents"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    category: Mapped[KbCategory] = mapped_column(_pg_enum(KbCategory, "kb_category"))
+    source_url: Mapped[str | None] = mapped_column(Text)
+    char_count: Mapped[int] = mapped_column(server_default=FetchedValue())
+    chunk_count: Mapped[int] = mapped_column(server_default=FetchedValue())
+    verified: Mapped[bool] = mapped_column(Boolean, server_default=FetchedValue())
+    verified_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    uploaded_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue(), server_onupdate=FetchedValue()
+    )
+
+
+class ChatRole(enum.StrEnum):
+    user = "user"
+    assistant = "assistant"
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("public.profiles.id"))
+    title: Mapped[str] = mapped_column(Text, server_default=FetchedValue())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+    last_message_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("public.conversations.id"))
+    role: Mapped[ChatRole] = mapped_column(_pg_enum(ChatRole, "chat_role"))
+    content: Mapped[str] = mapped_column(Text)
+    sources: Mapped[list] = mapped_column(JSONB, server_default=FetchedValue())
+    flagged: Mapped[bool] = mapped_column(Boolean, server_default=FetchedValue())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )

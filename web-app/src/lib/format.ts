@@ -41,3 +41,15 @@ export const CATEGORY_LABEL: Record<string, string> = {
 };
 
 export const categoryLabel = (c: string) => CATEGORY_LABEL[c] ?? c.replaceAll("_", " ");
+
+export const KB_CATEGORY_LABEL: Record<string, string> = {
+  rules: "Rules & conduct",
+  academics: "Academics",
+  exams: "Exams",
+  library: "Library",
+  hostel: "Hostel",
+  facilities: "Facilities",
+  scholarships: "Scholarships",
+  wellbeing: "Wellbeing",
+  other: "Other",
+};

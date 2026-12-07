@@ -5,14 +5,18 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from jwt import PyJWKClient
 
+from ai.embeddings import Embedder, FastEmbedder, HashEmbedder
+from ai.llm import build_provider
 from app.core.config import Settings, get_settings
 from app.core.security import TokenVerifier
 from app.db.session import make_engine, make_sessionmaker
 from app.routers import (
     admin,
     alerts,
+    chat,
     health,
     journal,
+    kb,
     me,
     questionnaires,
     sos,
@@ -35,6 +39,12 @@ def build_token_verifier(settings: Settings) -> TokenVerifier:
     )
 
 
+def build_embedder(settings: Settings) -> Embedder:
+    if settings.embedder == "hash":
+        return HashEmbedder()
+    return FastEmbedder(settings.embedding_cache_dir)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
 
@@ -44,6 +54,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.sessionmaker = make_sessionmaker(engine)
         app.state.settings = settings
         app.state.token_verifier = build_token_verifier(settings)
+        app.state.embedder = build_embedder(settings)
+        app.state.llm = build_provider(
+            settings.llm_provider,
+            settings.anthropic_api_key,
+            settings.llm_model,
+            settings.kb_min_similarity,
+        )
         yield
         await engine.dispose()
 
@@ -63,6 +80,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(alerts.router, prefix=API_PREFIX)
     app.include_router(admin.router, prefix=API_PREFIX)
     app.include_router(staff_requests.router, prefix=API_PREFIX)
+    app.include_router(chat.router, prefix=API_PREFIX)
+    app.include_router(kb.router, prefix=API_PREFIX)
     return app
 
 
