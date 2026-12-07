@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
+from ai import ocr
 from ai.chunking import chunk_text, clean_text
 from ai.embeddings import Embedder, to_pgvector
 from ai.llm import RetrievedDoc
@@ -21,32 +22,60 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_TEXT_CHARS = 400_000  # ~ a 150-page handbook
 MAX_CHUNKS = 600
 TOP_K = 5
+MAX_OCR_PAGES = 60  # OCR takes ~1-2 s per page on a CPU
+# A page with fewer readable characters than this is treated as a scan.
+MIN_PAGE_CHARS = 25
 
 
 class KbInputError(ValueError):
     """Bad upload: unreadable file, no text, or too large."""
 
 
-def extract_text(filename: str, data: bytes) -> str:
+@dataclass(frozen=True)
+class Extracted:
+    text: str
+    ocr_pages: int = 0  # pages read with OCR (need proofreading)
+
+
+def _pdf(data: bytes) -> Extracted:
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        pages = [page.extract_text() or "" for page in reader.pages]
+    except (PdfReadError, ValueError, KeyError) as exc:
+        raise KbInputError("Could not read this PDF") from exc
+    scanned = [i for i, p in enumerate(pages) if len("".join(p.split())) < MIN_PAGE_CHARS]
+    if len(scanned) > MAX_OCR_PAGES:
+        raise KbInputError(
+            f"This PDF has {len(scanned)} scanned pages; the limit is {MAX_OCR_PAGES}. "
+            "Split it into smaller files."
+        )
+    if scanned:
+        try:
+            read = ocr.ocr_pdf_pages(data, scanned)
+        except Exception as exc:  # pdfium/OCR failures on odd files
+            raise KbInputError("Could not read the scanned pages of this PDF") from exc
+        for i, page_text in read.items():
+            pages[i] = page_text
+    text_ = "\n\n".join(p for p in pages if p.strip())
+    if not text_.strip():
+        raise KbInputError(
+            "No text could be read from this PDF, even with OCR. "
+            "Check the scan is clear, or paste the text instead."
+        )
+    ocr_pages = sum(1 for i in scanned if pages[i].strip())
+    return Extracted(text_, ocr_pages)
+
+
+def extract_text(filename: str, data: bytes) -> Extracted:
+    """CPU-bound for scanned PDFs (OCR): call from a worker thread."""
     if len(data) > MAX_UPLOAD_BYTES:
         raise KbInputError("File is larger than 10 MB")
     name = filename.lower()
     if name.endswith(".pdf"):
-        try:
-            reader = PdfReader(io.BytesIO(data))
-            pages = [page.extract_text() or "" for page in reader.pages]
-        except (PdfReadError, ValueError, KeyError) as exc:
-            raise KbInputError("Could not read this PDF") from exc
-        text_ = "\n\n".join(pages)
-        if not text_.strip():
-            raise KbInputError(
-                "This PDF has no selectable text (it may be a scan). "
-                "Paste the text instead, or upload a text-based PDF."
-            )
-        return text_
+        return _pdf(data)
     if name.endswith((".txt", ".md")):
         try:
-            return data.decode("utf-8-sig")
+            return Extracted(data.decode("utf-8-sig"))
         except UnicodeDecodeError as exc:
             raise KbInputError("Text files must be UTF-8") from exc
     raise KbInputError("Upload a .pdf, .txt or .md file")
@@ -69,6 +98,7 @@ async def ingest(
     source_url: str | None,
     raw_text: str,
     uploaded_by: UUID,
+    ocr_pages: int = 0,
 ) -> KbDocument:
     """Chunks + embeds the text and stores it unverified. Caller commits."""
     cleaned = clean_text(raw_text)
@@ -89,6 +119,7 @@ async def ingest(
         source_url=source_url,
         char_count=len(cleaned),
         chunk_count=len(chunks),
+        ocr_pages=ocr_pages,
         uploaded_by=uploaded_by,
     )
     db.add(doc)

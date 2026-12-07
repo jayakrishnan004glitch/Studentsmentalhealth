@@ -39,14 +39,28 @@ Future<void> showHelpSheet(BuildContext context) {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
-            const ContactCounsellorButton(),
-            const SizedBox(height: 8),
+            // Alerting a counsellor needs an account; signed out, the
+            // helplines are the help.
+            const _ContactIfSignedIn(),
             const HelplineTiles(),
           ],
         ),
       ),
     ),
   );
+}
+
+class _ContactIfSignedIn extends ConsumerWidget {
+  const _ContactIfSignedIn();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(signedInProvider)) return const SizedBox.shrink();
+    return const Padding(
+      padding: EdgeInsets.only(bottom: 8),
+      child: ContactCounsellorButton(),
+    );
+  }
 }
 
 /// SOS: asks for confirmation, then alerts the college counsellor team.

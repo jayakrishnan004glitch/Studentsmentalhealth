@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     llm_provider: Literal["claude", "extractive"] = "claude"
     anthropic_api_key: str = ""
     llm_model: str = "claude-opus-5-5"
+    # Alternative to ANTHROPIC_API_KEY: Claude through OpenRouter (used only
+    # when ANTHROPIC_API_KEY is empty). OpenRouter names models "anthropic/...".
+    openrouter_api_key: str = ""
+    openrouter_model: str = "anthropic/claude-opus-5.5"
     # Local embedding model files (downloaded on first use, ~130 MB).
     embedding_cache_dir: Path = Path(__file__).resolve().parents[3] / "models" / "fastembed"
     # "hash" is a deterministic stand-in used by the tests only.

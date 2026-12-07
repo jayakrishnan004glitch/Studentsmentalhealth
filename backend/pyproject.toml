@@ -12,6 +12,8 @@ dependencies = [
     "anthropic>=2.15.0",
     "fastembed>=0.9.1",
     "pypdf>=7.2.0",
+    "rapidocr>=3.10.0",
+    "pypdfium2>=5.15.2",
 ]
 
 [dependency-groups]

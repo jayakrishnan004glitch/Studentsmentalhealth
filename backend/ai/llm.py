@@ -101,12 +101,46 @@ DECLINED = (
 MAX_HISTORY_TURNS = 12  # last 6 exchanges; older turns are dropped
 
 
+OPENROUTER_BASE_URL = "https://openrouter.ai/api"
+
+
 class ClaudeProvider:
+    """Claude through the Anthropic API directly, or through OpenRouter's
+    Anthropic-compatible endpoint (same SDK, different base URL and auth)."""
+
     name = "claude"
 
-    def __init__(self, api_key: str, model: str) -> None:
-        self._client = anthropic.AsyncAnthropic(api_key=api_key, max_retries=2, timeout=60)
+    def __init__(
+        self,
+        model: str,
+        *,
+        api_key: str | None = None,
+        auth_token: str | None = None,
+        base_url: str | None = None,
+        server_fallbacks: bool = True,
+        min_similarity: float = RELEVANT_SIMILARITY,
+        http_client=None,
+    ) -> None:
+        self._client = anthropic.AsyncAnthropic(
+            api_key=api_key,
+            auth_token=auth_token,
+            base_url=base_url,
+            max_retries=2,
+            timeout=60,
+            http_client=http_client,
+        )
         self._model = model
+        # Server-side refusal fallback is an Anthropic API beta; OpenRouter
+        # does its own routing, so it is only sent to Anthropic directly.
+        self._server_fallbacks = server_fallbacks
+        self._min_similarity = min_similarity
+
+    def _stream(self, **params):
+        if self._server_fallbacks:
+            return self._client.beta.messages.stream(
+                **params, betas=["server-side-fallback-2026-07-01"], fallbacks="default"
+            )
+        return self._client.messages.stream(**params)
 
     async def stream_reply(
         self, history: list[Turn], question: str, docs: list[RetrievedDoc]
@@ -120,8 +154,9 @@ class ClaudeProvider:
         messages.append(
             {"role": "user", "content": user_turn_with_documents(question, [d.doc for d in docs])}
         )
+        started = False
         try:
-            async with self._client.beta.messages.stream(
+            async with self._stream(
                 model=self._model,
                 max_tokens=8000,
                 # Fixed system prompt, cached; documents ride on the user turn.
@@ -131,31 +166,47 @@ class ClaudeProvider:
                 messages=messages,
                 # Chat needs no deep reasoning: keep latency and cost down.
                 output_config={"effort": "low"},
-                # On a safety-classifier decline, retry on a fallback model.
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
             ) as stream:
                 async for text in stream.text_stream:
+                    started = True
                     yield text
                 final = await stream.get_final_message()
             if final.stop_reason == "refusal":
-                yield ("\n\n" if final.content else "") + DECLINED
-        except anthropic.RateLimitError:
-            log.warning("Claude API rate limited")
-            yield UNAVAILABLE
+                yield ("\n\n" if started else "") + DECLINED
         except anthropic.APIStatusError as exc:
-            log.error("Claude API error %s: %s", exc.status_code, exc.message)
-            yield UNAVAILABLE
+            # e.g. 402 no credits, 401 bad key, 429 rate limit, 5xx outage
+            log.error("LLM API error %s: %s", exc.status_code, exc.message)
+            yield self._fallback(started, docs)
         except anthropic.APIConnectionError:
-            log.error("Claude API unreachable")
-            yield UNAVAILABLE
+            log.error("LLM API unreachable")
+            yield self._fallback(started, docs)
+
+    def _fallback(self, started: bool, docs: list[RetrievedDoc]) -> str:
+        if started:  # reply cut off midway
+            return "\n\n" + UNAVAILABLE
+        # Nothing sent yet: still answer from the college documents if we can.
+        return extractive_reply(docs, self._min_similarity)
 
 
 def build_provider(
-    kind: str, api_key: str, model: str, min_similarity: float = RELEVANT_SIMILARITY
+    kind: str,
+    model: str,
+    *,
+    anthropic_api_key: str = "",
+    openrouter_api_key: str = "",
+    openrouter_model: str = "anthropic/claude-opus-5.5",
+    min_similarity: float = RELEVANT_SIMILARITY,
 ) -> LLMProvider:
-    if kind == "claude" and api_key:
-        return ClaudeProvider(api_key, model)
+    if kind == "claude" and anthropic_api_key:
+        return ClaudeProvider(model, api_key=anthropic_api_key, min_similarity=min_similarity)
+    if kind == "claude" and openrouter_api_key:
+        return ClaudeProvider(
+            openrouter_model,
+            auth_token=openrouter_api_key,
+            base_url=OPENROUTER_BASE_URL,
+            server_fallbacks=False,
+            min_similarity=min_similarity,
+        )
     if kind == "claude":
-        log.warning("LLM_PROVIDER=claude but ANTHROPIC_API_KEY is empty; using extractive replies")
+        log.warning("No ANTHROPIC_API_KEY or OPENROUTER_API_KEY set; using extractive replies")
     return ExtractiveProvider(min_similarity)

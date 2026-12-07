@@ -316,6 +316,7 @@ class KbDocument(Base):
     source_url: Mapped[str | None] = mapped_column(Text)
     char_count: Mapped[int] = mapped_column(server_default=FetchedValue())
     chunk_count: Mapped[int] = mapped_column(server_default=FetchedValue())
+    ocr_pages: Mapped[int] = mapped_column(server_default=FetchedValue())
     verified: Mapped[bool] = mapped_column(Boolean, server_default=FetchedValue())
     verified_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { Card, Chip, inputClass, NotAuthorised, secondaryButtonClass, Skeleton } from "@/components/ui";
 import { api, getStaff } from "@/lib/api";
 import { formatDate, KB_CATEGORY_LABEL } from "@/lib/format";
-import type { KbDocument, KbHit } from "@/lib/types";
+import type { KbDocument, KbDocumentText, KbHit } from "@/lib/types";
 
 import { DeleteDocButton, UploadForm, VerifyButton } from "./kb-forms";
 
@@ -32,9 +33,13 @@ async function Kb({ searchParams }: Pick<PageProps<"/dashboard/kb">, "searchPara
   if (!(await getStaff())) return <NotAuthorised what="the knowledge base" />;
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  const [docs, hits] = await Promise.all([
+  const viewId = typeof sp.view === "string" ? Number(sp.view) : NaN;
+  const [docs, hits, preview] = await Promise.all([
     api<KbDocument[]>("/kb/documents"),
     q.length >= 2 ? api<KbHit[]>(`/kb/search?${new URLSearchParams({ q })}`) : null,
+    Number.isInteger(viewId) && viewId > 0
+      ? api<KbDocumentText>(`/kb/documents/${viewId}/text`).catch(() => null)
+      : null,
   ]);
   const pending = docs.filter((d) => !d.verified).length;
 
@@ -73,6 +78,14 @@ async function Kb({ searchParams }: Pick<PageProps<"/dashboard/kb">, "searchPara
                       <Chip>{KB_CATEGORY_LABEL[d.category]}</Chip>
                       {d.chunk_count} passages · {Math.round(d.char_count / 1000)}k characters ·
                       added {formatDate(d.created_at)}
+                      {d.ocr_pages > 0 && (
+                        <span
+                          className="rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-900 dark:bg-sky-950 dark:text-sky-200"
+                          title="Read from scanned pages with OCR. Check the text for misread words before verifying."
+                        >
+                          OCR · {d.ocr_pages} {d.ocr_pages === 1 ? "page" : "pages"} · proofread
+                        </span>
+                      )}
                     </p>
                   </div>
                   <span
@@ -84,6 +97,12 @@ async function Kb({ searchParams }: Pick<PageProps<"/dashboard/kb">, "searchPara
                   >
                     {d.verified ? "Verified · in use" : "Not verified"}
                   </span>
+                  <Link
+                    href={`?${new URLSearchParams({ ...(q ? { q } : {}), view: String(d.id) })}#preview`}
+                    className="glass-soft rounded-full px-3 py-1 text-xs text-zinc-700 dark:text-zinc-300"
+                  >
+                    View text
+                  </Link>
                   <VerifyButton id={d.id} verified={d.verified} />
                   <DeleteDocButton id={d.id} title={d.title} />
                 </li>
@@ -91,6 +110,30 @@ async function Kb({ searchParams }: Pick<PageProps<"/dashboard/kb">, "searchPara
             </ul>
           )}
         </Card>
+
+        {preview && (
+          <Card>
+            <div id="preview" className="flex flex-wrap items-center gap-2">
+              <h2 className="font-medium">Text of “{preview.title}”</h2>
+              <Link href={q ? `?${new URLSearchParams({ q })}` : "?"} className="ml-auto text-xs text-zinc-500 hover:underline">
+                Close
+              </Link>
+            </div>
+            {preview.ocr_pages > 0 && (
+              <p className="mt-2 rounded-xl bg-sky-50 p-3 text-xs text-sky-950 dark:bg-sky-950/50 dark:text-sky-100">
+                {preview.ocr_pages} {preview.ocr_pages === 1 ? "page was" : "pages were"} read by
+                OCR. Look for misread numbers, dates and fines. If something is wrong, delete the
+                document and paste the corrected text instead.
+              </p>
+            )}
+            <pre className="glass-soft mt-3 max-h-[28rem] overflow-auto rounded-2xl p-4 font-sans text-sm whitespace-pre-wrap">
+              {preview.text}
+            </pre>
+            <p className="mt-2 text-xs text-zinc-500">
+              Passages are separated by “---”; neighbouring passages overlap a little on purpose.
+            </p>
+          </Card>
+        )}
 
         <Card>
           <h2 className="font-medium">Try a question</h2>
@@ -135,7 +178,8 @@ async function Kb({ searchParams }: Pick<PageProps<"/dashboard/kb">, "searchPara
         <Card>
           <h2 className="font-medium">Add a document</h2>
           <p className="mt-1 text-xs text-zinc-500">
-            Use official, current text only. PDFs must have selectable text (not scans).
+            Use official, current text only. Scanned PDFs are read with OCR (English only, up to
+            60 scanned pages): proofread them with “View text” before verifying.
           </p>
           <UploadForm />
         </Card>

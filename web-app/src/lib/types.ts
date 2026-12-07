@@ -115,6 +115,7 @@ export type KbDocument = {
   source_url: string | null;
   char_count: number;
   chunk_count: number;
+  ocr_pages: number;
   verified: boolean;
   verified_at: string | null;
   created_at: string;
@@ -127,3 +128,5 @@ export type KbHit = {
   content: string;
   similarity: number;
 };
+
+export type KbDocumentText = { id: number; title: string; ocr_pages: number; text: string };

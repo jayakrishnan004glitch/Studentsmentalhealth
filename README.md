@@ -62,7 +62,7 @@ podman run -d --name mh-test-db -p 127.0.0.1:54339:5432 \
 # later sessions: podman start mh-test-db
 
 cd backend
-.venv/bin/pytest -q        # 175 tests
+.venv/bin/pytest -q        # 180 tests
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 ```
 
@@ -94,7 +94,7 @@ export PATH="$HOME/development/flutter/bin:$PATH"
 cd mobile
 cp env/dev.example.json env/dev.json     # fill in Supabase URL + publishable key
 flutter pub get
-flutter test                              # 27 tests
+flutter test                              # 28 tests
 flutter run -d chrome --dart-define-from-file=env/dev.json     # web
 flutter run --dart-define-from-file=env/dev.json               # Android (needs Android SDK)
 ```
@@ -152,9 +152,10 @@ Android emulators reach the backend on the host at `http://10.0.2.2:8000` (the d
 - Migration `20261201000200_knowledge_base_chat.sql`: pgvector, `kb_documents` / `kb_chunks` (384-dim `bge-small-en-v1.5` embeddings, HNSW + full-text index), `match_kb_chunks()` hybrid search (vector + keyword, reciprocal-rank fusion, **verified documents only**), `conversations` / `chat_messages` (students read only their own; the knowledge base is backend-only).
 - Knowledge base (web app → **Knowledge base**, counsellors/coordinators and admins): upload a text PDF, .txt/.md or pasted text with a category (rules, academics, exams, library, hostel, facilities, scholarships, wellbeing), check it, then **Verify**. "Try a question" shows what the bot would read. Uploads, verifications and deletions are audited.
 - Chat (student app → **Talk to your companion**): answers college questions only from verified documents with numbered sources, and gives brief wellbeing support. Replies stream (server-sent events). Requires the `ai_processing` consent (one tap in the chat). Every message goes through `ai/safety.py` first: a crisis message gets the fixed crisis card, raises a counsellor alert, and is never sent to the LLM. Emails, phone, register and Aadhaar numbers are scrubbed before anything leaves the server. 40 messages/hour per student.
-- LLM: Claude (`claude-opus-5-5`, low effort, cached system prompt, server-side refusal fallback) via the official `anthropic` SDK. **Without `ANTHROPIC_API_KEY` the chat still works** in extractive mode (it quotes the best matching verified passage).
+- LLM: Claude (`claude-opus-5-5`, low effort, cached system prompt, server-side refusal fallback) via the official `anthropic` SDK. Set `ANTHROPIC_API_KEY`, or `OPENROUTER_API_KEY` to go through OpenRouter (`anthropic/claude-opus-5.5`; needs OpenRouter credits). **With no key, or when the AI service refuses (no credits, rate limit, outage), the chat still answers** by quoting the best matching verified passage.
+- **Scanned PDFs** are read with OCR, locally (RapidOCR on ONNX Runtime + pypdfium2, no system packages; English only; up to 60 scanned pages per file). Text-based pages are used as-is, so mixed PDFs work. OCR'd documents are badged "OCR · proofread" and **View text** shows exactly what was stored, so staff check it before verifying (migration `20261207000100_kb_ocr.sql`).
 - Embeddings run locally with `fastembed` (no PyTorch); the model (~130 MB) downloads into `models/fastembed` on first use. Relevance cut-off 0.6, calibrated on this model.
-- Tests: backend 175, Flutter 27
+- Tests: backend 180, Flutter 28
 
 **Next — Step 6:** Resources section and the bottom navigation bar; email/push for alerts.
 

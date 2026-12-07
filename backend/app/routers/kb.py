@@ -21,10 +21,12 @@ from fastapi import (
 )
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
+from sqlalchemy import text as sql
+from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import CurrentUser, DbSession, require_roles
 from app.db.models import KbCategory, KbDocument, UserRole
-from app.schemas.chat import KbDocumentOut, KbDocumentUpdate, KbHitOut
+from app.schemas.chat import KbDocumentOut, KbDocumentText, KbDocumentUpdate, KbHitOut
 from app.schemas.study import HttpsUrl
 from app.services import audit
 from app.services import kb as kb_service
@@ -75,23 +77,30 @@ async def upload_document(
         if has_file:
             assert file is not None
             data = await file.read(kb_service.MAX_UPLOAD_BYTES + 1)
-            raw = kb_service.extract_text(file.filename or "", data)
+            # OCR of scanned pages is CPU-bound: keep it off the event loop.
+            extracted = await run_in_threadpool(kb_service.extract_text, file.filename or "", data)
         else:
-            raw = text or ""
+            extracted = kb_service.Extracted(text or "")
         doc = await kb_service.ingest(
             db,
             request.app.state.embedder,
             title=title.strip(),
             category=category,
             source_url=url,
-            raw_text=raw,
+            raw_text=extracted.text,
             uploaded_by=staff.profile.id,
+            ocr_pages=extracted.ocr_pages,
         )
     except kb_service.KbInputError as exc:
         await db.rollback()
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from None
     audit.record(
-        db, staff.profile.id, "kb.uploaded", "kb_document", doc.id, {"chunks": doc.chunk_count}
+        db,
+        staff.profile.id,
+        "kb.uploaded",
+        "kb_document",
+        doc.id,
+        {"chunks": doc.chunk_count, "ocr_pages": doc.ocr_pages},
     )
     await db.commit()
     await db.refresh(doc)
@@ -103,6 +112,21 @@ async def _get(db: DbSession, document_id: int) -> KbDocument:
     if doc is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Document not found")
     return doc
+
+
+@router.get("/documents/{document_id}/text", response_model=KbDocumentText)
+async def document_text(document_id: int, db: DbSession, staff: Staff) -> KbDocumentText:
+    """The text as stored, so staff can proofread (especially OCR) before verifying."""
+    doc = await _get(db, document_id)
+    passages = (
+        await db.execute(
+            sql("select content from public.kb_chunks where document_id = :d order by ord"),
+            {"d": document_id},
+        )
+    ).scalars()
+    return KbDocumentText(
+        id=doc.id, title=doc.title, ocr_pages=doc.ocr_pages, text="\n\n---\n\n".join(passages)
+    )
 
 
 @router.patch("/documents/{document_id}", response_model=KbDocumentOut)

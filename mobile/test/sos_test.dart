@@ -22,7 +22,7 @@ class FakeSosApi implements SosApi {
   }
 }
 
-Future<void> pump(WidgetTester tester, FakeSosApi api) {
+Future<void> pump(WidgetTester tester, FakeSosApi api, {bool signedIn = true}) {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
@@ -30,6 +30,7 @@ Future<void> pump(WidgetTester tester, FakeSosApi api) {
     ProviderScope(
       overrides: [
         sosApiProvider.overrideWithValue(api),
+        signedInProvider.overrideWithValue(signedIn),
         linkOpenerProvider.overrideWithValue((_) async => true),
       ],
       child: const MaterialApp(
@@ -82,6 +83,16 @@ void main() {
       find.textContaining('Could not reach your counsellor'),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('call-14416')), findsOneWidget);
+  });
+
+  testWidgets('Signed out: help sheet shows helplines but no SOS button', (
+    tester,
+  ) async {
+    await pump(tester, FakeSosApi(), signedIn: false);
+    await tester.tap(find.text('Get help now'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sos-contact')), findsNothing);
     expect(find.byKey(const ValueKey('call-14416')), findsOneWidget);
   });
 }

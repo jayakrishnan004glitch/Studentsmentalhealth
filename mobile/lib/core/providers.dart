@@ -15,6 +15,11 @@ final supabaseProvider = Provider<SupabaseClient>(
   (ref) => Supabase.instance.client,
 );
 
+/// Whether someone is signed in right now (read when a sheet opens).
+final signedInProvider = Provider.autoDispose<bool>(
+  (ref) => ref.watch(supabaseProvider).auth.currentSession != null,
+);
+
 /// Dio for the FastAPI backend, sending the current Supabase access token.
 final apiDioProvider = Provider<Dio>((ref) {
   final supabase = ref.watch(supabaseProvider);

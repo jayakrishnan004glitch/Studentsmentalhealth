@@ -63,6 +63,8 @@ class KbDocumentOut(BaseModel):
     source_url: str | None
     char_count: int
     chunk_count: int
+    # >0: text was read from scanned pages by OCR; proofread before verifying
+    ocr_pages: int
     verified: bool
     verified_at: datetime | None
     created_at: datetime
@@ -77,6 +79,13 @@ class KbDocumentUpdate(BaseModel):
     verified: bool | None = None
     title: Title | None = None
     category: KbCategory | None = None
+
+
+class KbDocumentText(BaseModel):
+    id: int
+    title: str
+    ocr_pages: int
+    text: str  # the stored passages in order (overlaps included)
 
 
 class KbHitOut(BaseModel):

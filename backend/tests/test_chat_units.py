@@ -7,10 +7,11 @@ from pypdf import PdfWriter
 
 from ai.chunking import MAX_CHUNK_CHARS, TARGET_CHARS, chunk_text, clean_text
 from ai.llm import NO_LLM_SUPPORT, NO_MATCH, RetrievedDoc, extractive_reply
+from ai.ocr import lines_to_text
 from ai.prompts import ContextDoc, format_documents
 from ai.scrub import scrub
 from app.services.chat import cited_numbers, make_title
-from app.services.kb import KbInputError, extract_text
+from app.services.kb import Extracted, KbInputError, extract_text
 
 
 def test_clean_text_fixes_pdf_artifacts() -> None:
@@ -77,7 +78,7 @@ def test_documents_block_and_helpers() -> None:
 
 
 def test_extract_text_rejects_bad_uploads() -> None:
-    assert extract_text("rules.md", b"# Rules\nBe kind") == "# Rules\nBe kind"
+    assert extract_text("rules.md", b"# Rules\nBe kind") == Extracted("# Rules\nBe kind", 0)
     with pytest.raises(KbInputError, match=r"\.pdf, \.txt or \.md"):
         extract_text("rules.docx", b"x")
     with pytest.raises(KbInputError, match="UTF-8"):
@@ -90,5 +91,39 @@ def test_extract_text_rejects_bad_uploads() -> None:
     writer = PdfWriter()
     writer.add_blank_page(width=200, height=200)
     writer.write(blank)
-    with pytest.raises(KbInputError, match="no selectable text"):
+    with pytest.raises(KbInputError, match="even with OCR"):
         extract_text("scan.pdf", blank.getvalue())
+
+
+def scanned_pdf(lines: str) -> bytes:
+    """An image-only PDF (no text layer), like a phone scan of a notice."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    img = Image.new("RGB", (1240, 640), "white")
+    ImageDraw.Draw(img).multiline_text(
+        (60, 60), lines, fill="black", font=ImageFont.load_default(34), spacing=14
+    )
+    out = io.BytesIO()
+    img.save(out, "PDF", resolution=150)
+    return out.getvalue()
+
+
+HOSTEL_SCAN = (
+    "Hostel Rules\n\nStudents must return to the hostel\nby 9:00 pm on all days.\n\n"
+    "Mess timings: breakfast 7:30 to 9:00 am."
+)
+
+
+def test_scanned_pdf_is_read_with_ocr() -> None:
+    got = extract_text("hostel.pdf", scanned_pdf(HOSTEL_SCAN))
+    assert got.ocr_pages == 1
+    flat = " ".join(got.text.split())
+    for phrase in ("Hostel Rules", "return to the hostel", "9:00 pm", "Mess timings"):
+        assert phrase in flat, got.text
+
+
+def test_lines_to_text_keeps_paragraphs() -> None:
+    # (top, height, text): a big gap starts a new paragraph, a small one doesn't.
+    lines = [(100, 20, "Rule 2"), (10, 20, "Rule 1"), (34, 20, "continued"), (124, 20, "end")]
+    assert lines_to_text(lines) == "Rule 1\ncontinued\n\nRule 2\nend"
+    assert lines_to_text([]) == ""

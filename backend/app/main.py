@@ -57,9 +57,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.embedder = build_embedder(settings)
         app.state.llm = build_provider(
             settings.llm_provider,
-            settings.anthropic_api_key,
             settings.llm_model,
-            settings.kb_min_similarity,
+            anthropic_api_key=settings.anthropic_api_key,
+            openrouter_api_key=settings.openrouter_api_key,
+            openrouter_model=settings.openrouter_model,
+            min_similarity=settings.kb_min_similarity,
         )
         yield
         await engine.dispose()

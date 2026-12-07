@@ -305,3 +305,27 @@ async def test_rls_chat_own_only_and_kb_hidden(client, raw_db, chat_student, cre
         docs = await raw_db.fetchval("select count(*) from public.kb_documents")
         chunks = await raw_db.fetchval("select count(*) from public.kb_chunks")
     assert (convs, msgs, docs, chunks) == (1, 2, 0, 0)
+
+
+async def test_scanned_pdf_upload_is_flagged_for_proofreading(client, create_user) -> None:
+    from tests.test_chat_units import HOSTEL_SCAN, scanned_pdf
+
+    counsellor = await create_user("counsellor")
+    r = await client.post(
+        f"{API}/kb/documents",
+        headers=h(counsellor),
+        data={"title": "Hostel notice", "category": "hostel"},
+        files={"file": ("notice.pdf", scanned_pdf(HOSTEL_SCAN), "application/pdf")},
+    )
+    assert r.status_code == 201, r.text
+    doc = r.json()
+    assert (doc["ocr_pages"], doc["verified"]) == (1, False)
+
+    preview = (
+        await client.get(f"{API}/kb/documents/{doc['id']}/text", headers=h(counsellor))
+    ).json()
+    assert preview["ocr_pages"] == 1 and "9:00 pm" in preview["text"]
+    student = await create_user()
+    assert (
+        await client.get(f"{API}/kb/documents/{doc['id']}/text", headers=h(student))
+    ).status_code == 403
