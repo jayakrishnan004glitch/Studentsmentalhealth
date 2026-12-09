@@ -362,3 +362,20 @@ class ChatMessage(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=FetchedValue()
     )
+
+
+class SignupRequest(Base):
+    """Pending approval of a new student account (no row = approved)."""
+
+    __tablename__ = "signup_requests"
+    __table_args__ = {"schema": "public"}
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("public.profiles.id"), primary_key=True)
+    status: Mapped[StaffRequestStatus] = mapped_column(
+        _pg_enum(StaffRequestStatus, "staff_request_status"), server_default=FetchedValue()
+    )
+    decided_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )

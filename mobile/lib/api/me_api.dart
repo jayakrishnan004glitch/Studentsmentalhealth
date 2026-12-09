@@ -50,6 +50,7 @@ class Me {
     required this.consents,
     required this.currentPolicyVersion,
     required this.needsConsent,
+    this.approval = 'approved',
   });
 
   factory Me.fromJson(Map<String, dynamic> json) => Me(
@@ -60,6 +61,7 @@ class Me {
     },
     currentPolicyVersion: json['current_policy_version'] as String,
     needsConsent: json['needs_consent'] as bool,
+    approval: json['approval'] as String? ?? 'approved',
   );
 
   final Profile profile;
@@ -68,6 +70,10 @@ class Me {
   final Map<String, bool> consents;
   final String currentPolicyVersion;
   final bool needsConsent;
+
+  /// "approved", or for a new student account "pending" / "rejected" until a
+  /// college coordinator decides.
+  final String approval;
 }
 
 abstract interface class MeApi {

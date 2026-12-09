@@ -9,6 +9,7 @@ import type { AlertSummary } from "@/lib/types";
 
 import { AccessPanel } from "./access-panel";
 import { RealtimeRefresh } from "./realtime-refresh";
+import { SignupRequests } from "./signup-requests";
 
 export const metadata: Metadata = { title: "Alerts" };
 
@@ -41,6 +42,7 @@ async function AlertList({ searchParams }: Pick<PageProps<"/dashboard">, "search
 
   return (
     <>
+      <SignupRequests />
       <div className="flex items-center gap-2 text-sm">
         <Tab href="/dashboard" active={view === "active"}>
           Active{view === "active" && open > 0 ? ` · ${open} need action` : ""}

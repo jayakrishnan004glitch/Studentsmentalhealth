@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -75,3 +75,5 @@ class MeOut(BaseModel):
     # current policy version. Clients show the consent screen while true.
     needs_consent: bool
     missing_consents: list[ConsentKind]
+    # New student accounts wait for a coordinator: "pending" / "rejected".
+    approval: Literal["approved", "pending", "rejected"] = "approved"

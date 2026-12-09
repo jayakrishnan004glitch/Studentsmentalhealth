@@ -130,3 +130,14 @@ export type KbHit = {
 };
 
 export type KbDocumentText = { id: number; title: string; ocr_pages: number; text: string };
+
+export type SignupRequest = {
+  user_id: string;
+  email: string | null;
+  display_name: string | null;
+  department: string | null;
+  year: number | null;
+  status: StaffRequestStatus;
+  created_at: string;
+  decided_at: string | null;
+};

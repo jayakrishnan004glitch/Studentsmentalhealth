@@ -129,11 +129,15 @@ def auth_header(token: str) -> dict[str, str]:
 def create_user(raw_db: asyncpg.Connection):
     """Insert into auth.users (as Supabase Auth would); the trigger makes the profile."""
 
-    async def _create(role: str = "student") -> uuid.UUID:
+    async def _create(role: str = "student", approved: bool = True) -> uuid.UUID:
         user_id = uuid.uuid4()
         await raw_db.execute(
             "insert into auth.users (id, email) values ($1, $2)", user_id, f"{user_id}@example.edu"
         )
+        if approved:
+            # The sign-up trigger files a pending approval request; most tests
+            # want an already-approved account.
+            await raw_db.execute("delete from public.signup_requests where user_id = $1", user_id)
         if role != "student":
             await raw_db.execute(
                 "update public.profiles set role = $1::public.user_role where id = $2",

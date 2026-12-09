@@ -71,8 +71,8 @@ def extractive_reply(docs: list[RetrievedDoc], min_similarity: float = RELEVANT_
     excerpt = best.content.strip()
     if len(excerpt) > 700:
         excerpt = excerpt[:700].rsplit(" ", 1)[0] + " …"
-    quoted = "\n".join(f"> {line}" if line else ">" for line in excerpt.splitlines())
-    return f"Here is what the college document says [{best.number}]:\n\n{quoted}"
+    # Plain text: the app shows replies as-is (no Markdown rendering).
+    return f"Here is what the college document says [{best.number}]:\n\n{excerpt}"
 
 
 class ExtractiveProvider:

@@ -13,6 +13,7 @@ from app.db.session import make_engine, make_sessionmaker
 from app.routers import (
     admin,
     alerts,
+    approvals,
     chat,
     health,
     journal,
@@ -83,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin.router, prefix=API_PREFIX)
     app.include_router(staff_requests.router, prefix=API_PREFIX)
     app.include_router(chat.router, prefix=API_PREFIX)
+    app.include_router(approvals.router, prefix=API_PREFIX)
     app.include_router(kb.router, prefix=API_PREFIX)
     return app
 

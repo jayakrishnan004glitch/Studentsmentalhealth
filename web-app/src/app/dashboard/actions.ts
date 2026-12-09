@@ -122,3 +122,12 @@ export async function deleteKbDocument(_: ActionState, form: FormData): Promise<
   const id = Number(form.get("id"));
   return run(() => api(`/kb/documents/${id}`, { method: "DELETE" }));
 }
+
+/** Approve or reject a new student account. */
+export async function decideSignup(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = String(form.get("user_id"));
+  const decision = String(form.get("decision"));
+  return run(() =>
+    api(`/approvals/${id}`, { method: "PATCH", body: JSON.stringify({ decision }) }),
+  );
+}

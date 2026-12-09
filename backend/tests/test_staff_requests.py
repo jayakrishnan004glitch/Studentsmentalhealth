@@ -151,3 +151,24 @@ async def test_rls_staff_requests_read_own_only(raw_db) -> None:
             r["user_id"] for r in await raw_db.fetch("select user_id from public.staff_requests")
         }
     assert owners == {a}
+
+
+async def test_student_signup_fills_profile_from_metadata(raw_db) -> None:
+    uid = await signup(raw_db, {"display_name": "  Asha K ", "department": "CSE", "year": "3"})
+    p = await raw_db.fetchrow(
+        "select role, display_name, department, year from public.profiles where id = $1", uid
+    )
+    assert tuple(p) == ("student", "Asha K", "CSE", 3)
+    # Bad values are ignored, never fatal; role is never taken from metadata.
+    uid2 = await signup(
+        raw_db, {"display_name": "x" * 99, "year": "9", "department": "", "role": "admin"}
+    )
+    p2 = await raw_db.fetchrow(
+        "select role, display_name, department, year from public.profiles where id = $1", uid2
+    )
+    assert (p2["role"], len(p2["display_name"]), p2["department"], p2["year"]) == (
+        "student",
+        50,
+        None,
+        None,
+    )

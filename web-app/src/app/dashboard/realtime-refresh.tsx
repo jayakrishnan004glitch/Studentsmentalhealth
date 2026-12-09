@@ -17,13 +17,17 @@ export function RealtimeRefresh() {
   useEffect(() => {
     const supabase = createClient();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Debounce bursts (e.g. several events in one transaction).
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => router.refresh(), 300);
+    };
     const channel = supabase
       .channel("alerts-feed")
-      .on("postgres_changes", { event: "*", schema: "public", table: "alerts" }, () => {
-        // Debounce bursts (e.g. several events in one transaction).
-        clearTimeout(timer);
-        timer = setTimeout(() => router.refresh(), 300);
-      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "alerts" }, () => refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "signup_requests" }, () =>
+        refresh(),
+      )
       .subscribe((status) => setLive(status === "SUBSCRIBED"));
     return () => {
       clearTimeout(timer);

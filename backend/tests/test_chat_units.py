@@ -62,7 +62,8 @@ def _doc(n: int, content: str, sim: float) -> RetrievedDoc:
 def test_extractive_reply_quotes_best_relevant_doc() -> None:
     reply = extractive_reply([_doc(1, "Books are lent for 14 days.\nFine Rs 2/day.", 0.8)])
     assert reply.startswith("Here is what the college document says [1]")
-    assert "> Books are lent for 14 days.\n> Fine Rs 2/day." in reply
+    assert "Books are lent for 14 days.\nFine Rs 2/day." in reply
+    assert ">" not in reply
     assert extractive_reply([_doc(1, "unrelated", 0.2)]) == NO_MATCH
     assert extractive_reply([]) == NO_LLM_SUPPORT
 

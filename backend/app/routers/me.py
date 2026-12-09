@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.core.deps import AppSettings, AuthUser, DbSession
 from app.schemas.me import ConsentRequest, MeOut, ProfileOut, ProfileUpdate
+from app.services import approvals as approval_service
 from app.services import consents as consent_service
 from app.services import study as study_service
 
@@ -18,6 +19,7 @@ async def _build_me(db: DbSession, user: AuthUser, settings: AppSettings) -> MeO
         current_policy_version=policy,
         needs_consent=bool(missing),
         missing_consents=missing,
+        approval=await approval_service.approval_status(db, user.profile.id),
     )
 
 

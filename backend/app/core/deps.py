@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import Settings
 from app.core.security import InvalidTokenError, TokenClaims, TokenVerifier
 from app.db.models import Profile, UserRole
+from app.services import approvals as approval_service
 from app.services import consents as consent_service
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -88,6 +89,12 @@ async def get_consented_student(
     """
     if user.role != UserRole.student:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Students only")
+    approval = await approval_service.approval_status(db, user.profile.id)
+    if approval != "approved":
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Account awaiting approval" if approval == "pending" else "Account not approved",
+        )
     states = await consent_service.current_consents(db, user.profile.id)
     if consent_service.missing_required(states, settings.current_policy_version):
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Consent required")

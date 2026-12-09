@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/auth/auth_screen.dart';
+import '../features/auth/pending_approval_screen.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/home/home_screen.dart';
@@ -114,7 +115,9 @@ class StartGate extends ConsumerWidget {
           ),
         ),
       ),
-      data: (me) => me.needsConsent
+      data: (me) => me.approval != 'approved'
+          ? PendingApprovalScreen(rejected: me.approval == 'rejected')
+          : me.needsConsent
           ? ConsentScreen(
               policyVersion: me.currentPolicyVersion,
               initial: me.consents,
