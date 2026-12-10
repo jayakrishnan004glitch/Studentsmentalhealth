@@ -68,6 +68,19 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 18),
                 const _WeekCard(),
+                const _MessagesCard(),
+                Card(
+                  child: ListTile(
+                    key: const ValueKey('open-academics'),
+                    leading: const Icon(Icons.fact_check_outlined),
+                    title: const Text('My academics'),
+                    subtitle: const Text(
+                      'Attendance, marks, exam timetable and notices',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/academics'),
+                  ),
+                ),
                 Card(
                   child: ListTile(
                     key: const ValueKey('open-study'),
@@ -199,4 +212,35 @@ class _ComingSoon extends StatelessWidget {
       enabled: false,
     ),
   );
+}
+
+/// Opens the coordinator chat; shows how many replies are unread.
+class _MessagesCard extends ConsumerWidget {
+  const _MessagesCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadMessagesProvider).value ?? 0;
+    return Card(
+      child: ListTile(
+        key: const ValueKey('open-messages'),
+        leading: Badge(
+          isLabelVisible: unread > 0,
+          label: Text('$unread'),
+          child: const Icon(Icons.forum_outlined),
+        ),
+        title: const Text('Message your coordinator'),
+        subtitle: Text(
+          unread > 0
+              ? '$unread new ${unread == 1 ? 'reply' : 'replies'}'
+              : 'Attendance, exams, leave or anything else',
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () async {
+          await context.push('/messages');
+          ref.invalidate(unreadMessagesProvider);
+        },
+      ),
+    );
+  }
 }

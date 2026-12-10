@@ -67,7 +67,7 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 }
 
 export const inputClass =
-  "glass-soft w-full rounded-xl px-3 py-2 text-sm shadow-[inset_0_1px_3px_rgb(27_58_75/0.1)] ring-1 ring-zinc-900/10 outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-teal-600/60 dark:ring-white/10";
+  "glass-soft w-full rounded-xl px-3 py-2 text-sm shadow-[inset_0_1px_3px_rgb(27_58_75/0.1)] ring-1 ring-zinc-900/15 outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-teal-600/60 dark:ring-white/25 dark:placeholder:text-zinc-400";
 
 export const buttonClass =
   "btn-liquid inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";

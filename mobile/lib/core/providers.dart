@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/academics_api.dart';
 import '../api/chat_api.dart';
 import '../api/journal_api.dart';
 import '../api/me_api.dart';
+import '../api/messages_api.dart';
 import '../api/questionnaire_api.dart';
 import '../api/sos_api.dart';
 import '../api/study_api.dart';
@@ -36,6 +38,24 @@ final meApiProvider = Provider<MeApi>(
 /// The signed-in student's profile and consent state from the API.
 final meProvider = FutureProvider<Me>(
   (ref) => ref.watch(meApiProvider).getMe(),
+);
+
+final academicsApiProvider = Provider<AcademicsApi>(
+  (ref) => DioAcademicsApi(ref.watch(apiDioProvider)),
+);
+
+/// Attendance, marks, timetable and notices for the signed-in student.
+final academicsProvider = FutureProvider.autoDispose<StudentAcademics>(
+  (ref) => ref.watch(academicsApiProvider).mine(),
+);
+
+final messagesApiProvider = Provider<MessagesApi>(
+  (ref) => DioMessagesApi(ref.watch(apiDioProvider)),
+);
+
+/// Unread replies from coordinators (badge on Home).
+final unreadMessagesProvider = FutureProvider.autoDispose<int>(
+  (ref) => ref.watch(messagesApiProvider).unread(),
 );
 
 final chatApiProvider = Provider<ChatApi>(

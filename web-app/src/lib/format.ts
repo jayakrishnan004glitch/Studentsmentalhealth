@@ -53,3 +53,31 @@ export const KB_CATEGORY_LABEL: Record<string, string> = {
   wellbeing: "Wellbeing",
   other: "Other",
 };
+
+export const EXAM_KIND_LABEL: Record<string, string> = {
+  series_test: "Series test",
+  internal: "Internal",
+  assignment: "Assignment",
+  lab: "Lab exam",
+  end_semester: "End semester",
+  other: "Other",
+};
+
+export const NOTICE_KIND_LABEL: Record<string, string> = {
+  general: "General",
+  exam: "Exam",
+  event: "Event",
+  urgent: "Urgent",
+};
+
+/** "09:30:00" -> "9:30 AM" */
+export function formatTime(t: string | null): string {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+export function audienceLabel(dept: string | null, year: number | null): string {
+  if (!dept && !year) return "Everyone";
+  return [dept ?? "All departments", year ? `Year ${year}` : "all years"].join(" · ");
+}

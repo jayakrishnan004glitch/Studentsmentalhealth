@@ -83,7 +83,11 @@ async def raw_db() -> AsyncIterator[asyncpg.Connection]:
 
 @pytest.fixture(autouse=True)
 async def clean_db(raw_db: asyncpg.Connection) -> None:
-    await raw_db.execute("truncate auth.users, public.ktu_subjects restart identity cascade")
+    await raw_db.execute(
+        "truncate auth.users, public.ktu_subjects, public.courses, public.notices, "
+        "public.dm_threads "
+        "restart identity cascade"
+    )
 
 
 @pytest.fixture(scope="session")

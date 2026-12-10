@@ -38,6 +38,18 @@ async function Nav() {
             <Link href="/dashboard" className={link}>
               Alerts
             </Link>
+            <Link href="/dashboard/students" className={link}>
+              Students
+            </Link>
+            <Link href="/dashboard/messages" className={link}>
+              Messages
+            </Link>
+            <Link href="/dashboard/academics" className={link}>
+              Academics
+            </Link>
+            <Link href="/dashboard/notices" className={link}>
+              Notices
+            </Link>
             <Link href="/dashboard/kb" className={link}>
               Knowledge base
             </Link>

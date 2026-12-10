@@ -11,6 +11,7 @@ from app.core.config import Settings, get_settings
 from app.core.security import TokenVerifier
 from app.db.session import make_engine, make_sessionmaker
 from app.routers import (
+    academics,
     admin,
     alerts,
     approvals,
@@ -19,6 +20,7 @@ from app.routers import (
     journal,
     kb,
     me,
+    messages,
     questionnaires,
     sos,
     staff_requests,
@@ -85,6 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(staff_requests.router, prefix=API_PREFIX)
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(approvals.router, prefix=API_PREFIX)
+    app.include_router(academics.router, prefix=API_PREFIX)
+    app.include_router(messages.router, prefix=API_PREFIX)
     app.include_router(kb.router, prefix=API_PREFIX)
     return app
 

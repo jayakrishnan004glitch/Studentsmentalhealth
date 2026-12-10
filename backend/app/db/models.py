@@ -5,13 +5,14 @@ Base.metadata.create_all() against Supabase.
 """
 
 import enum
-from datetime import datetime
+from datetime import date, datetime, time
 from uuid import UUID
 
 from sqlalchemy import (
     ARRAY,
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     Enum,
     FetchedValue,
@@ -19,6 +20,7 @@ from sqlalchemy import (
     Numeric,
     SmallInteger,
     Text,
+    Time,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -376,6 +378,114 @@ class SignupRequest(Base):
     )
     decided_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+
+
+# ------------------------------------------------------------------ academics
+
+
+class ExamKind(enum.StrEnum):
+    series_test = "series_test"
+    internal = "internal"
+    assignment = "assignment"
+    lab = "lab"
+    end_semester = "end_semester"
+    other = "other"
+
+
+class NoticeKind(enum.StrEnum):
+    general = "general"
+    exam = "exam"
+    event = "event"
+    urgent = "urgent"
+
+
+class Course(Base):
+    __tablename__ = "courses"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    code: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    department: Mapped[str] = mapped_column(Text)
+    year: Mapped[int] = mapped_column(SmallInteger)
+    created_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+
+
+class Exam(Base):
+    __tablename__ = "exams"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("public.courses.id"))
+    title: Mapped[str] = mapped_column(Text)
+    kind: Mapped[ExamKind] = mapped_column(_pg_enum(ExamKind, "exam_kind"))
+    max_marks: Mapped[float] = mapped_column(Numeric(6, 2, asdecimal=False))
+    exam_date: Mapped[date] = mapped_column(Date)
+    start_time: Mapped[time | None] = mapped_column(Time)
+    end_time: Mapped[time | None] = mapped_column(Time)
+    venue: Mapped[str | None] = mapped_column(Text)
+    published: Mapped[bool] = mapped_column(Boolean, server_default=FetchedValue())
+    results_published: Mapped[bool] = mapped_column(Boolean, server_default=FetchedValue())
+    created_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+
+
+class Notice(Base):
+    __tablename__ = "notices"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    kind: Mapped[NoticeKind] = mapped_column(_pg_enum(NoticeKind, "notice_kind"))
+    department: Mapped[str | None] = mapped_column(Text)
+    year: Mapped[int | None] = mapped_column(SmallInteger)
+    exam_id: Mapped[int | None] = mapped_column(ForeignKey("public.exams.id"))
+    created_by: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+
+
+class DmThread(Base):
+    """A student's conversation with the coordinator team."""
+
+    __tablename__ = "dm_threads"
+    __table_args__ = {"schema": "public"}
+
+    student_id: Mapped[UUID] = mapped_column(ForeignKey("public.profiles.id"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+    last_message_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+    student_last_read_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+    staff_last_read_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=FetchedValue()
+    )
+
+
+class DmMessage(Base):
+    __tablename__ = "dm_messages"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    student_id: Mapped[UUID] = mapped_column(ForeignKey("public.dm_threads.student_id"))
+    sender_id: Mapped[UUID | None] = mapped_column(ForeignKey("public.profiles.id"))
+    from_staff: Mapped[bool] = mapped_column(Boolean)
+    body: Mapped[str] = mapped_column(Text)
+    flagged: Mapped[bool] = mapped_column(Boolean, server_default=FetchedValue())
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=FetchedValue()
     )

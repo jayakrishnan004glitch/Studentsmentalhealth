@@ -141,3 +141,142 @@ export type SignupRequest = {
   created_at: string;
   decided_at: string | null;
 };
+
+export type ExamKind = "series_test" | "internal" | "assignment" | "lab" | "end_semester" | "other";
+export type NoticeKind = "general" | "exam" | "event" | "urgent";
+
+export type Course = {
+  id: number;
+  code: string;
+  name: string;
+  department: string;
+  year: number;
+  students: number;
+  sessions: number;
+  attendance_pct: number | null;
+};
+
+export type RosterStudent = {
+  student_id: string;
+  name: string | null;
+  email: string | null;
+  attended: number;
+  total: number;
+  attendance_pct: number | null;
+};
+
+export type AttendanceSession = {
+  id: number;
+  held_on: string;
+  period: number;
+  present: number;
+  total: number;
+};
+
+export type Exam = {
+  id: number;
+  course_id: number;
+  course_code: string;
+  course_name: string;
+  department: string;
+  year: number;
+  title: string;
+  kind: ExamKind;
+  max_marks: number;
+  exam_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  venue: string | null;
+  published: boolean;
+  results_published: boolean;
+  marks_entered: number;
+  class_average: number | null;
+};
+
+export type MarkRow = {
+  student_id: string;
+  name: string | null;
+  email: string | null;
+  marks: number | null;
+  absent: boolean;
+};
+
+export type Notice = {
+  id: number;
+  title: string;
+  body: string;
+  kind: NoticeKind;
+  department: string | null;
+  year: number | null;
+  created_at: string;
+};
+
+export type AcademicsOverview = {
+  students: number;
+  courses: number;
+  attendance_pct: number | null;
+  below_75: number;
+  upcoming_exams: Exam[];
+  recent_notices: Notice[];
+};
+
+export type DmMessage = {
+  id: number;
+  from_staff: boolean;
+  sender_name: string | null;
+  body: string;
+  flagged: boolean;
+  created_at: string;
+};
+
+export type DmThread = {
+  student_id: string;
+  name: string | null;
+  email: string | null;
+  department: string | null;
+  year: number | null;
+  last_message: string | null;
+  last_from_staff: boolean | null;
+  last_message_at: string;
+  unread: number;
+};
+
+export type StudentRow = {
+  student_id: string;
+  name: string | null;
+  email: string | null;
+  department: string | null;
+  year: number | null;
+  approval: string;
+  attendance_pct: number | null;
+  created_at: string;
+};
+
+export type StudentAcademics = {
+  department: string | null;
+  year: number | null;
+  attendance: {
+    course_id: number;
+    code: string;
+    name: string;
+    attended: number;
+    total: number;
+    attendance_pct: number | null;
+  }[];
+  marks: {
+    exam_id: number;
+    title: string;
+    kind: ExamKind;
+    course_code: string;
+    course_name: string;
+    exam_date: string;
+    max_marks: number;
+    marks: number | null;
+    absent: boolean;
+    class_average: number | null;
+  }[];
+  timetable: Exam[];
+  notices: Notice[];
+};
+
+export type StudentRecord = StudentRow & { academics: StudentAcademics; unread_messages: number };

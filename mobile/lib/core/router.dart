@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../features/academics/academics_screen.dart';
 import '../features/auth/auth_screen.dart';
 import '../features/auth/pending_approval_screen.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/journal/journal_screen.dart';
+import '../features/messages/messages_screen.dart';
 import '../features/journal/mood_log_screen.dart';
 import '../features/questionnaires/questionnaire_flow_screen.dart';
 import '../features/questionnaires/questionnaire_list_screen.dart';
@@ -56,6 +58,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (_, _) => const StartGate()),
       GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
       GoRoute(path: '/chat', builder: (_, _) => const ChatScreen()),
+      GoRoute(path: '/messages', builder: (_, _) => const MessagesScreen()),
+      GoRoute(path: '/academics', builder: (_, _) => const AcademicsScreen()),
       GoRoute(
         path: '/journal/new',
         builder: (_, state) => MoodLogScreen(

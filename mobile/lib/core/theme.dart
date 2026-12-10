@@ -39,7 +39,9 @@ class AppTheme {
     return ThemeData(
       colorScheme: scheme,
       scaffoldBackgroundColor: Colors.transparent,
-      canvasColor: Colors.transparent,
+      // Solid: canvasColor is the background of dropdown menus and popups.
+      // (Scaffolds stay transparent via scaffoldBackgroundColor.)
+      canvasColor: dark ? const Color(0xFF14232B) : Colors.white,
       splashFactory: InkSparkle.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -70,6 +72,14 @@ class AppTheme {
         margin: const EdgeInsets.symmetric(vertical: 6),
         shape: pane,
         clipBehavior: Clip.antiAlias,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: dark ? const Color(0xFF14232B) : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: rim),
+        ),
       ),
       listTileTheme: const ListTileThemeData(
         shape: RoundedRectangleBorder(

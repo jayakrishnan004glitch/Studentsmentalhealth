@@ -62,7 +62,7 @@ podman run -d --name mh-test-db -p 127.0.0.1:54339:5432 \
 # later sessions: podman start mh-test-db
 
 cd backend
-.venv/bin/pytest -q        # 180 tests
+.venv/bin/pytest -q        # 192 tests
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 ```
 
@@ -94,7 +94,7 @@ export PATH="$HOME/development/flutter/bin:$PATH"
 cd mobile
 cp env/dev.example.json env/dev.json     # fill in Supabase URL + publishable key
 flutter pub get
-flutter test                              # 28 tests
+flutter test                              # 37 tests
 flutter run -d chrome --dart-define-from-file=env/dev.json     # web
 flutter run --dart-define-from-file=env/dev.json               # Android (needs Android SDK)
 ```
@@ -156,6 +156,10 @@ Android emulators reach the backend on the host at `http://10.0.2.2:8000` (the d
 - **Scanned PDFs** are read with OCR, locally (RapidOCR on ONNX Runtime + pypdfium2, no system packages; English only; up to 60 scanned pages per file). Text-based pages are used as-is, so mixed PDFs work. OCR'd documents are badged "OCR · proofread" and **View text** shows exactly what was stored, so staff check it before verifying (migration `20261207000100_kb_ocr.sql`).
 - Embeddings run locally with `fastembed` (no PyTorch); the model (~130 MB) downloads into `models/fastembed` on first use. Relevance cut-off 0.6, calibrated on this model.
 - Tests: backend 180, Flutter 28
+
+**Academics — done:** migration `20261210000100_academics.sql` (courses, attendance sessions/records, exams, exam marks, notices; backend-only). A class is department + year from the student's profile. Web app: **Academics** dashboard (students, courses, attendance, below-75% count, upcoming exams), course page (take attendance per date/period, roster with %, create exams, publish to timetable), marks entry with **Publish results**, **Notices** (to everyone or a department/year). Publishing a timetable or results posts a notice automatically. Student app: **My academics** (attendance with a 75% warning and "classes needed to recover", marks with class average, upcoming exam timetable with countdown, notices). Students never see draft exams or unpublished marks.
+
+**Messages + student records — done:** migration `20261210000200_direct_messages.sql` (`dm_threads`, `dm_messages`; staff read all, a student reads their own; Realtime on `dm_messages`). Student app: **Message your coordinator** (unread badge on Home, checks for replies every 5 s, crisis messages raise an alert and show the support card). Web app: **Messages** inbox (live, with an 8 s refresh fallback) and **Students** directory → **student record** (profile, attendance, all marks incl. drafts, upcoming exams, the chat). Opening a record is audited; wellbeing data (mood, screenings, alerts) is deliberately not part of named records.
 
 **Next — Step 6:** Resources section and the bottom navigation bar; email/push for alerts.
 

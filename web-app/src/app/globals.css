@@ -244,3 +244,36 @@ body {
     transition-duration: 1ms !important;
   }
 }
+
+/* ------------------------------------------------------------ dropdowns */
+/* Native <select> lists are drawn by the browser: tell it the theme so the
+   open list, scrollbars and arrows follow light/dark, and give the options
+   explicit, readable colours. */
+:root {
+  color-scheme: light;
+  --option-bg: #ffffff;
+  --option-fg: #13232b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --option-bg: #14232b;
+    --option-fg: #e8f0f2;
+  }
+}
+
+select option,
+select optgroup {
+  background-color: var(--option-bg);
+  color: var(--option-fg);
+}
+
+select option:checked {
+  background-color: #0f766e;
+  color: #ffffff;
+}
+
+select {
+  cursor: pointer;
+}
